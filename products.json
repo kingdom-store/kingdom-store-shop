@@ -1,0 +1,22 @@
+[
+  {
+    "id": "necklace-box-1",
+    "name": "سلسلة ستانلس بالعلبة",
+    "category": "سلاسل",
+    "material": "ستانلس 316L",
+    "discount": 0,
+    "price": 450,
+    "mediaType": "image",
+    "media": "images/necklace-box.jpg"
+  },
+  {
+    "id": "ring-925-1",
+    "name": "خاتم فضة 925",
+    "category": "خواتم",
+    "material": "فضة 925",
+    "discount": 10,
+    "price": 650,
+    "mediaType": "icon",
+    "media": ""
+  }
+]
