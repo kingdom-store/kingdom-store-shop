@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kingdom of Silver & Stainless</title>
+  <style>
+    :root {
+      --bg:#0d0f12; --card:#16191f; --elev:#1f242d; --gold:#c9a24d;
+      --text:#f4f6f8; --muted:#9aa2ad; --border:#2a303a; --wa:#25d366; --err:#ff6b6b;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,Arial,sans-serif;}
+    body{background:var(--bg);color:var(--text);line-height:1.6;}
+    header{position:sticky;top:0;z-index:50;background:#0d0f12;border-bottom:1px solid var(--border);padding:12px 18px;}
+    .nav{max-width:1160px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+    .brand{color:var(--gold);font-weight:800;font-size:1rem;}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;}
+    button{background:var(--elev);color:var(--text);border:1px solid var(--border);padding:8px 13px;border-radius:9px;cursor:pointer;font-weight:700;font-size:0.86rem;}
+    .btn-gold{background:var(--gold);color:#0d0f12;border-color:var(--gold);}
+    .btn-wa{background:var(--wa);color:#0b1b11;border-color:var(--wa);width:100%;padding:11px;}
+    .wrap{max-width:1160px;margin:20px auto;padding:0 16px;}
+    .filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0;}
+    .filters button.active{background:var(--gold);color:#0d0f12;border-color:var(--gold);}
+    .status{color:var(--muted);font-size:0.82rem;margin-bottom:12px;}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;}
+    .thumb{height:175px;background:var(--elev);display:flex;align-items:center;justify-content:center;font-size:3rem;overflow:hidden;}
+    .thumb img{width:100%;height:100%;object-fit:cover;}
+    .body{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1;}
+    .tag{color:var(--muted);font-size:0.8rem;}
+    .price{color:var(--gold);font-weight:800;}
+    .cart-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:24px;}
+    .grid-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:10px;}
+    input,select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:#0d0f12;color:var(--text);font-size:0.86rem;}
+    .msg{color:var(--wa);font-size:0.85rem;margin-top:8px;min-height:20px;}
+    .msg.err{color:var(--err);}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="brand" id="brandTitle">Kingdom of Silver &amp; Stainless — مملكة الفضة والستانلس</div>
+      <div class="actions">
+        <button type="button" onclick="toggleLang()" id="langBtn">English</button>
+        <button type="button" onclick="document.getElementById('cartSec').scrollIntoView({behavior:'smooth'})" id="cartBtn">
+          <span id="cartBtnText">🛒 السلة</span> (<span id="cartCount">0</span>)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="filters" id="filters">
+      <button type="button" class="active" data-tag="all" onclick="setTag('all',this)">الكل</button>
+    </div>
+    <div class="status" id="statusBar">وضع العرض الفوري شغال.</div>
+    <div class="grid" id="grid"></div>
+
+    <section class="cart-box" id="cartSec">
+      <h3 style="color:var(--gold);margin-bottom:10px;" id="cartTitle">السلة وطلب واتساب (مجمّع)</h3>
+      <div id="cartList"><p style="color:var(--muted)">السلة فارغة</p></div>
+      <div class="price" style="margin:10px 0;"><span id="totalLbl">الإجمالي</span>: <span id="cartTotal">0</span> <span id="currLbl">ج.م</span></div>
+      <div class="grid-form">
+        <input type="text" id="cName" placeholder="الاسم بالكامل">
+        <input type="tel" id="cPhone1" placeholder="رقم الموبايل الأساسي">
+        <input type="tel" id="cPhone2" placeholder="رقم موبايل إضافي (اختياري)">
+        <input type="text" id="cGov" placeholder="المحافظة">
+        <input type="text" id="cAddr" placeholder="العنوان بالتفصيل">
+        <select id="cPkg">
+          <option value="Standard" data-price="0">تغليف قياسي (مجاناً)</option>
+          <option value="Luxury Box" data-price="90">علبة هدايا فاخرة (+90 ج.م)</option>
+        </select>
+        <select id="cMethod">
+          <option value="InstaPay">InstaPay</option>
+          <option value="Vodafone Cash">فودافون كاش</option>
+        </select>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:0.86rem;">
+        <input type="checkbox" id="cProof" style="width:auto;">
+        <span id="proofLbl">أؤكد تحويل الديبوزت 150 ج.م على 01015674559 (ASHR.. G.) وإرسال الصورة واتساب.</span>
+      </label>
+      <button type="button" class="btn-wa" onclick="sendOrder()" id="sendBtn">تأكيد وإرسال الطلب عبر واتساب</button>
+      <div class="msg" id="orderMsg"></div>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwADWFyaJcQviJWTxugrXgYKeE6jGk0cl4ZsH7IuHYNe7ef-txkrwhwB3DGluUTGz8/exec";
+    const WA = "201007184319";
+    const DEPOSIT = 150;
+
+    const DEMO_PRODUCTS = [
+      { id: "1", tagAr: "خواتم", tagEn: "Rings", nameAr: "خاتم فضة 925 رجالي", nameEn: "Men Silver 925 Ring", price: 850, image: "", active: true },
+      { id: "2", tagAr: "سلاسل", tagEn: "Necklaces", nameAr: "سلسلة ستانلس 316L", nameEn: "Stainless 316L Chain", price: 320, image: "", active: true },
+      { id: "3", tagAr: "أساور", tagEn: "Bracelets", nameAr: "أسورة فضة عصرية", nameEn: "Modern Silver Bracelet", price: 690, image: "", active: true },
+      { id: "4", tagAr: "أطقم", tagEn: "Sets", nameAr: "طقم هدايا فضة وستانلس", nameEn: "Silver & Stainless Gift Set", price: 1250, image: "", active: true }
+    ];
+
+    const I18N = {
+      ar: {
+        brand: "Kingdom of Silver & Stainless — مملكة الفضة والستانلس",
+        langBtn: "English",
+        cartBtnText: "🛒 السلة",
+        all: "الكل",
+        loadedSheet: "منتجات الشيت مفعّلة.",
+        loadedDemo: "وضع العرض الفوري شغال.",
+        emptyGrid: "لا توجد منتجات في هذا القسم.",
+        addBtn: "+ أضف للسلة",
+        cartTitle: "السلة وطلب واتساب (مجمّع)",
+        emptyCart: "السلة فارغة",
+        totalLbl: "الإجمالي",
+        curr: "ج.م",
+        namePh: "الاسم بالكامل",
+        phone1Ph: "رقم الموبايل الأساسي",
+        phone2Ph: "رقم موبايل إضافي (اختياري)",
+        govPh: "المحافظة",
+        addrPh: "العنوان بالتفصيل",
+        pkg0: "تغليف قياسي (مجاناً)",
+        pkg1: "علبة هدايا فاخرة (+90 ج.م)",
+        m0: "InstaPay",
+        m1: "فودافون كاش",
+        proof: "أؤكد تحويل الديبوزت 150 ج.م على 01015674559 (ASHR.. G.) وإرسال الصورة واتساب.",
+        sendBtn: "تأكيد وإرسال الطلب عبر واتساب",
+        errCart: "أضف منتجاً للسلة أولاً.",
+        errInfo: "أكمل بيانات العميل.",
+        errProof: "أكد تحويل الديبوزت أولاً.",
+        okOrder: "تم إرسال الطلب للشيت وفتح واتساب."
+      },
+      en: {
+        brand: "Kingdom of Silver & Stainless",
+        langBtn: "العربية",
+        cartBtnText: "🛒 Cart",
+        all: "All",
+        loadedSheet: "Live Sheet products active.",
+        loadedDemo: "Instant catalog active.",
+        emptyGrid: "No products in this category.",
+        addBtn: "+ Add to Cart",
+        cartTitle: "Cart & WhatsApp Order",
+        emptyCart: "Cart is empty",
+        totalLbl: "Total",
+        curr: "EGP",
+        namePh: "Full Name",
+        phone1Ph: "Primary Phone",
+        phone2Ph: "Secondary Phone (Optional)",
+        govPh: "Governorate",
+        addrPh: "Detailed Address",
+        pkg0: "Standard Packaging (Free)",
+        pkg1: "Luxury Gift Box (+90 EGP)",
+        m0: "InstaPay",
+        m1: "Vodafone Cash",
+        proof: "I confirm transferring the 150 EGP deposit to 01015674559 (ASHR.. G.) and sending the receipt on WhatsApp.",
+        sendBtn: "Confirm & Send via WhatsApp",
+        errCart: "Add at least one item to the cart first.",
+        errInfo: "Please complete customer details.",
+        errProof: "Please confirm the deposit transfer first.",
+        okOrder: "Order sent to Sheet and WhatsApp opened."
+      }
+    };
+
+    let lang = "ar", activeTag = "all", products = DEMO_PRODUCTS.slice(), cart = [], sourceMode = "demo";
+
+    function escapeAttr(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function isActiveProduct(p) {
+      const val = String(p && p.active !== undefined ? p.active : "true").trim().toLowerCase();
+      return !["false", "0", "no", "inactive"].includes(val);
+    }
+
+    function normalizeProducts(raw) {
+      const list = Array.isArray(raw)
+        ? raw
+        : (raw && Array.isArray(raw.products) ? raw.products
+        : (raw && Array.isArray(raw.data) ? raw.data
+        : (raw && Array.isArray(raw.items) ? raw.items : [])));
+
+      return list
+        .filter(p => p && typeof p === "object" && isActiveProduct(p))
+        .map((p, idx) => ({
+          id: p.id || p.ID || String(idx + 1),
+          tagAr: p.tagAr || p.categoryAr || p.category || "",
+          tagEn: p.tagEn || p.categoryEn || p.category || "",
+          nameAr: p.nameAr || p.titleAr || p.name || p.nameEn || "",
+          nameEn: p.nameEn || p.titleEn || p.name || p.nameAr || "",
+          price: Number(p.price || 0),
+          image: p.image || p.img || ""
+        }));
+    }
+
+    function updateStatusBar() {
+      try {
+        const t = I18N[lang];
+        document.getElementById("statusBar").textContent = sourceMode === "sheet" ? t.loadedSheet : t.loadedDemo;
+      } catch {}
+    }
+
+    function applyStaticLang() {
+      try {
+        const t = I18N[lang];
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+        document.getElementById("brandTitle").textContent = t.brand;
+        document.getElementById("langBtn").textContent = t.langBtn;
+        document.getElementById("cartBtnText").textContent = t.cartBtnText;
+        document.getElementById("cartTitle").textContent = t.cartTitle;
+        document.getElementById("totalLbl").textContent = t.totalLbl;
+        document.getElementById("currLbl").textContent = t.curr;
+        document.getElementById("cName").placeholder = t.namePh;
+        document.getElementById("cPhone1").placeholder = t.phone1Ph;
+        document.getElementById("cPhone2").placeholder = t.phone2Ph;
+        document.getElementById("cGov").placeholder = t.govPh;
+        document.getElementById("cAddr").placeholder = t.addrPh;
+        document.getElementById("proofLbl").textContent = t.proof;
+        document.getElementById("sendBtn").textContent = t.sendBtn;
+
+        const pkgSel = document.getElementById("cPkg");
+        const prevPkgVal = pkgSel.value || "Standard";
+        pkgSel.innerHTML =
+          `<option value="Standard" data-price="0">${t.pkg0}</option>` +
+          `<option value="Luxury Box" data-price="90">${t.pkg1}</option>`;
+        pkgSel.value = prevPkgVal;
+
+        const mSel = document.getElementById("cMethod");
+        const prevMVal = mSel.value || "InstaPay";
+        mSel.innerHTML =
+          `<option value="InstaPay">${t.m0}</option>` +
+          `<option value="Vodafone Cash">${t.m1}</option>`;
+        mSel.value = prevMVal;
+
+        updateStatusBar();
+      } catch {}
+    }
+
+    function toggleLang() {
+      lang = lang === "ar" ? "en" : "ar";
+      activeTag = "all";
+      applyStaticLang();
+      buildFilters();
+      renderProducts();
+      renderCart();
+    }
+
+    function setTag(t, btn) {
+      activeTag = t;
+      document.querySelectorAll("#filters button").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderProducts();
+    }
+
+    function buildFilters() {
+      try {
+        const t = I18N[lang];
+        const tags = Array.from(new Set(
+          products.map(p => (lang === "ar" ? p.tagAr : p.tagEn) || p.tagAr || p.tagEn).filter(Boolean)
+        ));
+        const filtersEl = document.getElementById("filters");
+        filtersEl.innerHTML = "";
+
+        const allBtn = document.createElement("button");
+        allBtn.type = "button";
+        allBtn.className = activeTag === "all" ? "active" : "";
+        allBtn.textContent = t.all;
+        allBtn.onclick = () => setTag("all", allBtn);
+        filtersEl.appendChild(allBtn);
+
+        tags.forEach(tag => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = activeTag === tag ? "active" : "";
+          btn.textContent = tag;
+          btn.onclick = () => setTag(tag, btn);
+          filtersEl.appendChild(btn);
+        });
+      } catch {}
+    }
+
+    function renderProducts() {
+      try {
+        const t = I18N[lang];
+        const list = activeTag === "all"
+          ? products
+          : products.filter(p => ((lang === "ar" ? p.tagAr : p.tagEn) || p.tagAr || p.tagEn) === activeTag);
+
+        document.getElementById("grid").innerHTML = list.length
+          ? list.map(p => {
+              const title = lang === "ar" ? (p.nameAr || p.nameEn) : (p.nameEn || p.nameAr);
+              const tag = lang === "ar" ? (p.tagAr || p.tagEn) : (p.tagEn || p.tagAr);
+              const safeId = escapeAttr(p.id);
+              return `
+                <div class="card">
+                  <div class="thumb">${p.image ? `<img src="${escapeAttr(p.image)}" alt="">` : "✨"}</div>
+                  <div class="body">
+                    <div style="font-weight:700">${escapeAttr(title || "")}</div>
+                    <div class="tag">${escapeAttr(tag || "")}</div>
+                    <div class="price">${Number(p.price || 0)} ${t.curr}</div>
+                    <button type="button" class="btn-gold" onclick="addCart('${safeId}')">${t.addBtn}</button>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : `<p style="color:var(--muted)">${t.emptyGrid}</p>`;
+      } catch {}
+    }
+
+    function addCart(id) {
+      const f = cart.find(x => String(x.id) === String(id));
+      if (f) f.qty++; else cart.push({ id, qty: 1 });
+      renderCart();
+    }
+
+    function changeQty(id, d) {
+      const f = cart.find(x => String(x.id) === String(id));
+      if (!f) return;
+      f.qty += d;
+      if (f.qty <= 0) cart = cart.filter(x => String(x.id) !== String(id));
+      renderCart();
+    }
+
+    function getPkgPrice() {
+      const sel = document.getElementById("cPkg");
+      return Number((sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].dataset.price) || 0);
+    }
+
+    function renderCart() {
+      try {
+        const t = I18N[lang];
+        let cnt = 0, subtotal = 0;
+        const html = cart.map(i => {
+          const p = products.find(x => String(x.id) === String(i.id));
+          if (!p) return "";
+          const price = Number(p.price || 0);
+          cnt += i.qty;
+          subtotal += price * i.qty;
+          const name = lang === "ar" ? (p.nameAr || p.nameEn) : (p.nameEn || p.nameAr);
+          const safeId = escapeAttr(p.id);
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);">
+            <span>${escapeAttr(name)} × ${i.qty} = <b>${price * i.qty}</b></span>
+            <div style="display:flex;gap:4px;"><button type="button" onclick="changeQty('${safeId}',-1)">-</button><button type="button" onclick="changeQty('${safeId}',1)">+</button></div>
+          </div>`;
+        }).join("");
+        const total = subtotal + (cart.length ? getPkgPrice() : 0);
+        document.getElementById("cartList").innerHTML = html || `<p style='color:var(--muted)'>${t.emptyCart}</p>`;
+        document.getElementById("cartCount").textContent = cnt;
+        document.getElementById("cartTotal").textContent = total;
+      } catch {}
+    }
+
+    async function loadProducts() {
+      try {
+        const res = await fetch(`${API_URL}?action=products`, { cache: "no-store", redirect: "follow" });
+        const text = await res.text();
+        const data = JSON.parse(text);
+        const parsed = normalizeProducts(data);
+        if (parsed.length > 0) {
+          products = parsed;
+          sourceMode = "sheet";
+          updateStatusBar();
+          buildFilters();
+          renderProducts();
+          renderCart();
+        }
+      } catch {}
+    }
+
+    async function sendOrder() {
+      const t = I18N[lang];
+      const msgEl = document.getElementById("orderMsg");
+      msgEl.classList.remove("err");
+      if (!cart.length) { msgEl.classList.add("err"); msgEl.textContent = t.errCart; return; }
+      const name = document.getElementById("cName").value.trim();
+      const phone1 = document.getElementById("cPhone1").value.trim();
+      const phone2 = document.getElementById("cPhone2").value.trim();
+      const gov = document.getElementById("cGov").value.trim();
+      const address = document.getElementById("cAddr").value.trim();
+      const packaging = document.getElementById("cPkg").value;
+      const packagingPrice = getPkgPrice();
+      const transferMethod = document.getElementById("cMethod").value;
+
+      if (!name || !phone1 || !gov || !address) { msgEl.classList.add("err"); msgEl.textContent = t.errInfo; return; }
+      if (!document.getElementById("cProof").checked) { msgEl.classList.add("err"); msgEl.textContent = t.errProof; return; }
+
+      let subtotal = 0;
+      const cartText = cart.map(i => {
+        const p = products.find(x => String(x.id) === String(i.id));
+        if (!p) return "";
+        subtotal += Number(p.price || 0) * i.qty;
+        return `${p.nameAr || p.nameEn} (x${i.qty})`;
+      }).filter(Boolean).join(" | ");
+
+      const total = subtotal + packagingPrice;
+      const remainingBalance = Math.max(0, total - DEPOSIT);
+
+      const payload = {
+        name, phone1, phone2, gov, address,
+        packaging, packagingPrice,
+        depositAmount: DEPOSIT,
+        remainingBalance,
+        receiptFileName: "",
+        depositConfirmed: `YES (${transferMethod})`,
+        subtotal, total, cart: cartText
+      };
+
+      fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+
+      const txt = `Order: ${cartText}\nPackaging: ${packaging} (${packagingPrice} EGP)\nSubtotal: ${subtotal} EGP\nTotal: ${total} EGP\nDeposit: ${DEPOSIT} EGP (${transferMethod}) -> 01015674559 (ASHR.. G.)\nRemaining: ${remainingBalance} EGP\nName: ${name}\nPhone1: ${phone1}\nPhone2: ${phone2 || "-"}\nGov: ${gov}\nAddress: ${address}`;
+      window.open(`https://wa.me/${WA}?text=${encodeURIComponent(txt)}`, "_blank", "noopener,noreferrer");
+      msgEl.textContent = t.okOrder;
+    }
+
+    document.getElementById("cPkg").addEventListener("change", renderCart);
+    applyStaticLang();
+    buildFilters();
+    renderProducts();
+    renderCart();
+    loadProducts();
+  </script>
+</body>
+</html>
