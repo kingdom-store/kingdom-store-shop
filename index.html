@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -397,19 +397,128 @@
       document.getElementById("importJsonTriggerBtn").addEventListener("click", () => document.getElementById("importJsonFile").click());
       document.getElementById("importJsonFile").addEventListener("change", e => {
         const f = e.target.files[0]; if (!f) return;
-        const r = new FileReader(); r.onload = ev => { try { const arr = JSON.parse(ev.target.result); if (!Array.isArray(arr)) throw 0; products = arr; persistProducts(); renderProducts(); renderAdminList(); } catch { alert("ملف JSON غير صالح."); } }; r.readAsText(f);
+        const r = new FileReader();
+        r.onload = ev => {
+          try {
+            const parsed = JSON.parse(String(ev.target.result || "[]"));
+            if (!Array.isArray(parsed)) return alert("ملف JSON غير صالح.");
+            products = parsed;
+            persistProducts(); renderProducts(); renderAdminList();
+            alert("تم استيراد المنتجات بنجاح.");
+          } catch { alert("تعذر قراءة ملف JSON."); }
+        };
+        r.readAsText(f);
       });
-      document.getElementById("resetDefaultsBtn").addEventListener("click", () => { if (confirm("استعادة الافتراضي؟")) { products = [...defaultProducts]; persistProducts(); renderProducts(); renderAdminList(); } });
-      document.getElementById("filterBar").addEventListener("click", e => { const b = e.target.closest(".filter-btn"); if (!b) return; document.querySelectorAll(".filter-btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); renderProducts(b.dataset.cat); });
-      document.getElementById("productGrid").addEventListener("click", e => { const b = e.target.closest("[data-add-id]"); if (b) addToCart(Number(b.dataset.addId)); });
-      document.getElementById("cartItems").addEventListener("click", e => { const b = e.target.closest("[data-qty-id]"); if (b) changeQty(Number(b.dataset.qtyId), Number(b.dataset.delta)); });
+      document.getElementById("resetDefaultsBtn").addEventListener("click", () => {
+        if (!confirm("استعادة المنتجات الافتراضية؟")) return;
+        products = [...defaultProducts];
+        persistProducts(); renderProducts(); renderAdminList();
+      });
+      document.getElementById("filterBar").addEventListener("click", e => {
+        const btn = e.target.closest("[data-cat]"); if (!btn) return;
+        document.querySelectorAll("#filterBar .filter-btn").forEach(b => b.classList.toggle("active", b === btn));
+        renderProducts(btn.dataset.cat);
+      });
+      document.getElementById("productGrid").addEventListener("click", e => {
+        const btn = e.target.closest("[data-add-id]"); if (!btn) return;
+        addToCart(Number(btn.dataset.addId));
+      });
+      document.getElementById("cartItems").addEventListener("click", e => {
+        const btn = e.target.closest("[data-qty-id]"); if (!btn) return;
+        changeQty(Number(btn.dataset.qtyId), Number(btn.dataset.delta));
+      });
       document.getElementById("adminProductList").addEventListener("click", e => {
-        const ed = e.target.closest("[data-edit-id]"), dl = e.target.closest("[data-del-id]");
-        if (ed) { const p = products.find(x => x.id === Number(ed.dataset.editId)); if (!p) return; ["editId","pName","pPrice","pDiscount","pMaterial","pSizes","pColors","pDesc"].forEach(k => (document.getElementById(k).value = p[k.replace(/^p/,"").toLowerCase()] ?? p.id)); document.getElementById("editId").value = p.id; document.getElementById("pName").value = p.name; document.getElementById("pPrice").value = p.price; document.getElementById("pDiscount").value = p.discount || 0; document.getElementById("pCategory").value = p.category; document.getElementById("pMaterial").value = p.material || ""; document.getElementById("pSizes").value = p.sizes || ""; document.getElementById("pColors").value = p.colors || ""; document.getElementById("pDesc").value = p.desc || ""; document.getElementById("formTitle").textContent = "تعديل المنتج: " + p.name; }
-        if (dl && confirm("حذف المنتج؟")) { products = products.filter(x => x.id !== Number(dl.dataset.delId)); persistProducts(); renderProducts(); renderAdminList(); }
+        const editBtn = e.target.closest("[data-edit-id]"), delBtn = e.target.closest("[data-del-id]");
+        if (editBtn) {
+          const p = products.find(x => x.id === Number(editBtn.dataset.editId)); if (!p) return;
+          document.getElementById("editId").value = p.id;
+          document.getElementById("pName").value = p.name || "";
+          document.getElementById("pPrice").value = p.price || "";
+          document.getElementById("pDiscount").value = p.discount || 0;
+          document.getElementById("pCategory").value = p.category || "rings";
+          document.getElementById("pMaterial").value = p.material || "";
+          document.getElementById("pSizes").value = p.sizes || "";
+          document.getElementById("pColors").value = p.colors || "";
+          document.getElementById("pDesc").value = p.desc || "";
+          document.getElementById("pMediaUrl").value = p.mediaType !== "icon" ? (p.media || "") : "";
+          document.getElementById("formTitle").textContent = "تعديل المنتج";
+        } else if (delBtn) {
+          const id = Number(delBtn.dataset.delId);
+          products = products.filter(p => p.id !== id);
+          persistProducts(); renderProducts(); renderAdminList();
+        }
       });
 
-      renderProducts(); updateCartUI();
+      // محاولة تحميل products.json من المستودع إن وُجد (بدون كسر التخزين المحلي)
+      fetch("./products.json", { cache: "no-store" })
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (Array.isArray(data) && data.length && !localStorage.getItem(STORAGE_KEY)) {
+            products = data;
+            renderProducts();
+          }
+        })
+        .catch(() => {});
+
+      renderProducts();
+      updateCartUI();
+    })();
+  </script>
+
+  <script>
+    (function () {
+      const ORDERS_ENDPOINT = "https://script.google.com/macros/s/AKfycbw075zmfqEn5tCnqgNi_fWJOSJaxAtrtg8pCWZcyVMrq4Au27ao3Qy1x55GXQGJxzs1u/exec";
+      window.KINGDOM_CONFIG = Object.assign({}, window.KINGDOM_CONFIG || {}, {
+        ordersEndpoint: ORDERS_ENDPOINT,
+        productsUrl: "./products.json"
+      });
+
+      function readFileAsBase64(file) {
+        return new Promise((resolve) => {
+          if (!file) return resolve({ base64: "", name: "", mime: "" });
+          const reader = new FileReader();
+          reader.onload = () => {
+            const res = String(reader.result || "");
+            const base64 = res.includes(",") ? res.split(",")[1] : res;
+            resolve({ base64, name: file.name || "receipt.jpg", mime: file.type || "image/jpeg" });
+          };
+          reader.onerror = () => resolve({ base64: "", name: "", mime: "" });
+          reader.readAsDataURL(file);
+        });
+      }
+
+      window.kingdomSendOrder = async function (orderData, file) {
+        if (!ORDERS_ENDPOINT || ORDERS_ENDPOINT.includes("PASTE_")) return;
+        const receipt = await readFileAsBase64(file);
+        const payload = Object.assign({}, orderData, { receipt });
+        await fetch(ORDERS_ENDPOINT, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+      };
+
+      const waBtn = document.getElementById("checkoutWaBtn");
+      if (waBtn) {
+        waBtn.addEventListener("click", async () => {
+          const name = document.getElementById("custName")?.value.trim() || "";
+          const phone = document.getElementById("custPhone")?.value.trim() || "";
+          const address = document.getElementById("custAddress")?.value.trim() || "";
+          const totalText = document.getElementById("cartTotal")?.textContent || "0 ج.م";
+          const file = document.getElementById("receiptFile")?.files?.[0] || null;
+          const items = Array.from(document.querySelectorAll("#cartItems .cart-item")).map(el => ({
+            title: el.querySelector("h4")?.textContent?.trim() || "",
+            price: el.querySelector(".cart-item-info span")?.textContent?.trim() || ""
+          }));
+          if (!items.length) return;
+          try {
+            await window.kingdomSendOrder({ source: "web", name, phone, address, totalText, items }, file);
+          } catch (err) {
+            console.warn("Order sheet sync error:", err);
+          }
+        }, true);
+      }
     })();
   </script>
 </body>
